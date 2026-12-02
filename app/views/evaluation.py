@@ -1,5 +1,3 @@
-from html import escape
-
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -12,40 +10,6 @@ st.title("Evaluation")
 st.markdown('<p class="lead">Two experiments, one honest test. <b>A</b> uses weather only, <b>B</b> adds the '
             "calendar. Both are trained on 2021–2024 and tested on the unseen year 2025 "
             "(chronological hold-out).</p>", unsafe_allow_html=True)
-
-
-def html_table(frame: pd.DataFrame, formats: dict, left_columns=(), highlight=None) -> str:
-    """Static table with centred header and values; the row labels stay left-aligned.
-
-    st.dataframe cannot centre its header, so the two tables of this page are drawn as HTML.
-    """
-    css = """<style>
-    .eval-table {width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem;
-                 border: 1px solid rgba(49, 51, 63, 0.12); border-radius: 0.5rem; overflow: hidden;}
-    .eval-table th, .eval-table td {padding: 0.45rem 0.75rem; border-bottom: 1px solid rgba(49, 51, 63, 0.08);
-                                    border-right: 1px solid rgba(49, 51, 63, 0.08); text-align: center;}
-    .eval-table thead th {background: #F7F8FA; color: #6B6B6B; font-weight: 400;}
-    .eval-table tbody th {text-align: left; color: #6B6B6B; font-weight: 400; white-space: nowrap;}
-    .eval-table td.left {text-align: left;}
-    .eval-table tr.highlight td {background: #EEF4FE; font-weight: 700;}
-    .eval-table tr.highlight th {background: #EEF4FE;}
-    .eval-table tr:last-child th, .eval-table tr:last-child td {border-bottom: none;}
-    .eval-table th:last-child, .eval-table td:last-child {border-right: none;}
-    </style>"""
-    head = "".join(f"<th>{escape(str(column))}</th>" for column in frame.columns)
-    rows = []
-    for label, row in frame.iterrows():
-        cells = []
-        for column in frame.columns:
-            value = row[column]
-            text = formats[column].format(value) if column in formats else str(value)
-            css_class = ' class="left"' if column in left_columns else ""
-            cells.append(f"<td{css_class}>{escape(text)}</td>")
-        row_class = ' class="highlight"' if highlight and highlight(str(label)) else ""
-        rows.append(f"<tr{row_class}><th>{escape(str(label))}</th>{''.join(cells)}</tr>")
-    return (f'{css}<table class="eval-table"><thead><tr><th></th>{head}</tr></thead>'
-            f"<tbody>{''.join(rows)}</tbody></table>")
-
 
 scores = data.table("metrics_all.csv")
 order = ["baseline", "A_no_proxy", "A", "A_sites", "B_no_proxy", "B"]
@@ -60,8 +24,11 @@ if split == "chronological":
     columns |= {"trough_MAE": "Trough error", "ramp_MAE": "Ramp error"}
 shown = view[list(columns)].rename(columns=columns)
 shown.index = [config.MODEL_LABELS[m] for m in shown.index]
-st.html(html_table(shown, {c: "{:.2f}" if c == "R²" else "{:,.0f}" for c in shown.columns},
-                   highlight=lambda label: label.startswith("B1")))
+st.dataframe(
+    shown.style.format({c: "{:.2f}" if c == "R²" else "{:,.0f}" for c in shown.columns})
+               .apply(lambda row: ["font-weight: 700; background-color: #EEF4FE" if row.name.startswith("B1") else ""
+                                   for _ in row], axis=1),
+    width="stretch")
 st.caption("All errors in MW. Bias = forecast − actual (negative: forecast too low). Summer midday = April–September, "
            "11:00–15:59; evening = 17:00–21:59. Trough and ramp errors are measured day by day, April–September.")
 if split != "chronological":
@@ -168,6 +135,6 @@ with right:
         "Coefficient": [b1["solar_proxy"], b1["temperature_2m"], b1["temperature_2m_sq"], b1["shortwave_radiation"]],
         "Meaning": ["MW per MW of expected solar", "MW per °C", "MW per °C²", "MW per W/m²"],
     }, index=["solar_proxy", "temperature", "temperature²", "radiation"])
-    st.html(html_table(weather, {"Coefficient": "{:.2f}"}, left_columns=["Meaning"]))
+    st.dataframe(weather.style.format({"Coefficient": "{:.2f}"}), width="stretch")
     st.markdown(f"Each MW of expected solar lowers the residual load by **{-b1['solar_proxy']:.2f} MW** – almost "
                 "exactly what `residual load = load − solar` predicts. The model found this on its own.")
