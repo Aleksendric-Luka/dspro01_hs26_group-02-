@@ -2,9 +2,6 @@
 
 *The project will be structured using the CRISP-DM framework. Details about the framework can be found [here](https://www.datascience-pm.com/crisp-dm-2/). We will not conduct the deployment step. This page will serve as your project report. The current content provides a rough structure and helps you keep track of the deadlines for each deliverable. The first- and second-level headings should remain as provided in the template. All other content can be freely edited and adapted to your project.*
 
-> [!NOTE]
-> **How to read this report (update 02.12.2026):** Section 4 (Data Modeling) is the current deliverable. In sections 1–3, the original text of earlier deliverables is kept unchanged; everything added afterwards is marked as **Update (02.12.2026)**. The main reasons for the updates: the data set was extended from 2025 only to 2021–2025, and two timing issues in the raw data were found and corrected.
-
 ## Project Details
 
 > ⚠️ **Deliverable - 24.09.2026:** Add the names of all team members and their non-binding tasks. Invite all coaches to your repositories.
@@ -33,7 +30,7 @@ The Duck Curve Forecaster
 What if energy planners could anticipate tomorrow’s midday dip and evening rise in Switzerland’s residual electricity demand? We will use machine learning, historical electricity data and archived weather forecasts to predict hourly demand remaining after solar generation, helping planners assess when flexible resources may be needed. For example, our dashboard will highlight the predicted midday trough and evening ramp, allowing storage and generation planners to prepare for changing power requirements. Beyond displaying forecasts, we will compare our model with a simple previous-week baseline and show its accuracy and limitations on unseen data.
 
 > [!NOTE]
-> **Update (02.12.2026) – revised pitch.** We now use five years of data and a transparent linear regression instead of a generic machine-learning model. The models currently use observed (historical) weather; archived weather forecasts will be tested in the evaluation phase.
+> **Update (02.12.2026) – revised pitch.** We now use five years of data and a transparent linear regression instead of a generic machine-learning model. The models use observed (historical) weather.
 >
 > **Revised pitch:** What if energy planners could anticipate tomorrow’s midday dip and evening rise in Switzerland’s residual electricity demand? Using five years of Swiss electricity and weather data (2021–2025), we forecast the hourly demand remaining after solar generation one day ahead – with a transparent regression model that also tracks the rapid growth of solar capacity. Our dashboard highlights the predicted midday trough and evening ramp, so storage and generation planners can prepare for changing power requirements. We compare the model with a simple previous-week baseline and show its accuracy and limitations on an unseen year.
 
