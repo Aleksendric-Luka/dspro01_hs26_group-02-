@@ -315,21 +315,85 @@ flowchart TD
 
 # 5. Evaluation
 
+
 > ⚠️ **Deliverable - 10.12.2026:** Discuss your results in the light of the project goals.
 
-- Notebook to run the evaluation: [04_evaluation.ipynb](notebooks/04_evaluation.ipynb)
+- Notebook to run the evaluation: [04_evaluation.ipynb](notebooks/04_evaluation.ipynb) – run after `03_data_modelling_B`. Reusable code: [src/evaluation.py](src/evaluation.py) (bootstrap, rolling-origin backtest, proxy-window check, recalibration, weather-error simulation).
 
 - All visualizations can be found in `figures/eval`.
 
+**How we evaluate.** We follow IBM's practices for [model evaluation](https://www.ibm.com/think/topics/model-evaluation), adapted to a forecast over time: (1) test only on data the model has never seen – a chronological hold-out with training on 2021–2024 and testing on all 8,760 hours of 2025; (2) use several metrics and choose them by the cost of errors – MAE for the typical miss, RMSE and high percentiles for the large misses that decide how much flexibility must be held, the bias at summer midday for systematic errors, and trough and ramp errors for the duck itself; (3) replace k-fold cross-validation by its time-series version, a rolling-origin backtest over three test years. As asked by CRISP-DM, we report effect sizes with 95 % confidence intervals (block bootstrap over the weeks of 2025) and check six success criteria derived from our goals.
 
 ## Results
 *List major results. Results often come in the form of evaluation metrics.  A short introduction can be found [here](https://www.ibm.com/think/topics/model-evaluation).*
 
+**Test year 2025 (chronological hold-out, MW)**
+
+| Model | MAE | RMSE | R² | nMAE | Skill vs baseline | Bias summer midday | Trough error | Ramp error |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline · same hour last week | 707 | 997 | 0.50 | 10 % | – | −1 | 1,204 | 1,182 |
+| A1 · weather + proxy | 773 | 935 | 0.56 | 11 % | −9 % | −656 | 759 | 586 |
+| B0 · weather + calendar | 562 | 742 | 0.73 | 8 % | 21 % | +802 | 1,136 | 1,330 |
+| **B1 · weather + calendar + proxy (main model)** | **503** | **665** | **0.78** | **7 %** | **29 %** | **−696** | **726** | **557** |
+| *B1+R · B1 + recalibration (evaluation check)* | *421* | *550* | *0.85* | *6 %* | *40 %* | *−32* | *506* | *585* |
+
+nMAE = MAE in % of the mean residual load of 2025 (6,803 MW). Skill = 1 − MAE(model) / MAE(baseline). Summer midday = April–September, 11:00–15:59; trough and ramp errors are measured day by day from April to September.
+
+1. **B1 beats the baseline clearly and not by chance.** It lowers the MAE by 29 % and the RMSE by 33 %. The gain of 204 MW has a 95 % confidence interval of 135–277 MW (skill 21–37 %). B1 is better on 69 % of the days, and it shortens the tail of large errors: in 90 % of hours it misses by less than 1,080 MW, the baseline by less than 1,616 MW (`bootstrap_ci.png`, `error_distribution.png`).
+2. **B1 sees the duck.** Compared with the baseline, it lowers the day-by-day trough error by 40 % and the ramp error by 53 %, and it places the trough within one hour on 64 % of days (baseline 52 %). Its forecast troughs and ramps correlate with the actual ones (0.77 and 0.78); the baseline's do not (about 0). The average summer ramp was 3,022 MW; B1 misses it by 18 % (`daily_duck_2025.png`).
+3. **B1 has a systematic error at summer midday.** It forecasts the belly of the duck about 700 MW too deep, up to −1,460 MW in July at 15:00. In July and August, this makes B1 less accurate than the baseline (MAE 742 vs 650 and 669 vs 571 MW). At night, B1 is too high by about 170–390 MW (`error_over_time_2025.png`, `bias_hour_month_B1.png`).
+4. **Backtest over three test years.** B1 beats the baseline on MAE in 2023, 2024 and 2025 (skill 11 %, 30 %, 29 %). On the duck, it beats the baseline only from three training years on. Trained on 2021–2022, the PV capacity proxy varied too little to be separated from radiation (coefficient −0.24 instead of −0.95), and B1 forecast the summer middays of 2023 about 640 MW too high (`backtest_by_year.png`).
+5. **The proxy window is not a lucky choice.** Windows of 14 to 56 days give an MAE between 502 and 510 MW; only 112 days are clearly worse (531 MW) (`proxy_window.png`).
+6. **Weather-forecast errors (simulation).** Day-level temperature errors hardly matter (+36 MW MAE at a temperature error of 2.4 °C). With simulated radiation errors, B1 keeps its MAE advantage up to a radiation error of about 42 % (rMAE), but loses its advantage on the trough and ramp at about 24–26 %. As a reference, day-ahead forecasts at single Swiss stations reached about 27 % (Lorenz et al., 2009); our seven-site average should be more accurate (`weather_sensitivity.png`).
+7. **The midday bias can be reduced – but not with a block indicator.** A dummy for the two blocks with the other load definition (learned from January–August 2023) makes 2025 worse (MAE 553 MW, midday bias +611 MW). A recalibration on recent errors (per hour of the day, mean error of the last 28 days, at least 48 hours old) lowers the MAE to 421 MW (gain 81 MW, 95 % CI 46–119 MW) and the midday bias to −32 MW, and it also lowers the MAE in 2023 and 2024. Trade-off: the ramp error rises slightly (557 → 585 MW in 2025) (`midday_bias_fixes.png`).
+
 ## Interpretation
 *Interpret results in the light of the problem statement. Could you solve the problem? An important issue in the interpretation is practical applicability. Is your solution generalizable?*
 
+**Success criteria**
+
+| | Criterion | Result | Met? |
+|---|---|---|---|
+| S1 | lower MAE and RMSE than the baseline in 2025 | −29 % and −33 % | ✅ |
+| S2 | advantage larger than chance | 204 MW, 95 % CI 135–277 MW | ✅ |
+| S3 | duck reproduced better than the baseline | trough error −40 %, ramp error −53 %, trough hour ±1 h on 64 % vs 52 % of days | ✅ (2025) |
+| S4 | no large systematic error at summer midday | −696 MW; −32 MW with recalibration | ❌ for B1, fixable |
+| S5 | advantage holds in other years | MAE: every year; duck: only with ≥ 3 training years | ⚠️ partly |
+| S6 | advantage survives weather-forecast errors | simulated: MAE up to ~42 % rMAE, duck up to ~25 % | ⚠️ open |
+
+**Could we solve the problem?** Largely yes. The problem statement asked for a day-ahead forecast of the Swiss residual load that captures the weather-driven midday trough and evening ramp. B1 does this clearly better than the rule a planner could use without a model: it is 29 % more accurate over all hours, cuts the day-by-day errors of the trough and the ramp by 40 % and 53 % and knows which days will bring a deep trough and a steep ramp. Two things keep the answer from a plain yes. First, the level of the trough is about 700 MW too deep in summer 2025. The solar side of the model is right; the error comes from a change in the Energy-Charts load series that the training years cannot teach. Second, all numbers use observed weather and are therefore an upper bound for the accuracy of a real day-ahead forecast.
+
+**Practical applicability.** B1 supports *national* planning of flexibility – storage, flexible generation and imports – for the next day; it does not support local congestion management. It is useful for the *shape and timing* of tomorrow's duck: on sunny days it signals a deep trough and a steep evening ramp, and it forecasts the ramp within about 18 % of its size. Its *level* at summer midday should not be used as it is: a planner would prepare for about 550–700 MW too much midday flexibility. The recalibrated version B1+R removes most of this bias with information available at forecast time. A planner who sizes flexibility against forecast errors would need roughly a third less margin with B1 than with the baseline (P90 error 1,080 vs 1,616 MW). Statistically significant is not automatically important, but here the gain is large in practical terms: 204 MW is about 3 % of the mean residual load and about 7 % of an average summer evening ramp. All inputs are available at noon on the day before, training takes seconds, and every coefficient can be read in MW. We did not compare B1 with the professional TSO forecast, which would be the harder benchmark.
+
+**Is the solution generalizable?**
+- *Over time:* yes for all hours – B1 beats the baseline in each of three test years. For the duck, the capacity proxy needs a training period with noticeable PV growth (here at least three years).
+- *Over design choices:* yes – the results are stable for proxy windows between two and eight weeks.
+- *Into a future with more PV:* partly. The proxy follows new PV capacity automatically, but changes on the load side (heat pumps, electric cars, batteries, self-consumption or a changed data definition) are not in the model and appear as a bias, as in 2025. Recalibration is the simple guard against them.
+- *To other countries or regions:* the method, not the model. Calendar features, a capacity proxy and a linear regression can be rebuilt wherever hourly load, solar and weather data exist; the Swiss coefficients cannot be transferred. This was not tested.
+
+**Decision (CRISP-DM).** *Go ahead* with B1 as the main model of the dashboard and report, shown together with its midday bias and the perfect-weather caveat. *Iterate* before any practical use: add the recalibration to the forecast pipeline and repeat the evaluation with archived weather forecasts. *Clarify* the definition of the Swiss load series in January–August 2023 and 2025 with Energy-Charts.
+
 ## Limitations
 *Describe weaknesses of your approach or the underlying data.*
+
+**Data**
+- **Changing load series.** In January–August 2023 and in 2025, the Energy-Charts load runs one hour early and reacts differently to sunshine. We corrected the timing based on our own analysis (not confirmed by Energy-Charts); the different definition cannot be corrected with our data. The whole test year lies in such a block, so part of the measured error is a data artefact. The failed block indicator shows that the 2023 block cannot teach the 2025 behaviour.
+- **Perfect weather.** All models use observed weather. The weather-error simulation assumes a simple structure (one normally distributed factor per day) and no retraining on forecasts; real forecast errors (fog, convection, snow) look different.
+- **Seven points for one country.** Weather is the equal-weight mean of seven cities, not weighted by PV capacity, and without mountain sites.
+- **Hidden solar.** PV consumed behind the meter does not appear in the load; wind is not subtracted from the residual load.
+
+**Method**
+- **One daily profile per day type.** The linear model uses the same hour-of-day effect in January and July, which explains part of the night-time over-forecast and the seasonal error patterns. Interactions or non-linear models could help, at the cost of transparency.
+- **Lagging proxy.** The capacity proxy averages 28 days and is two days old; it misses snow on panels and sudden changes, and it needs several years of PV growth in the training data.
+- **Weak benchmark.** The previous-week baseline is a fair minimum, but we did not compare with operational forecasts.
+- **Recalibration after the fact.** B1+R was designed in the evaluation phase. Its window was fixed in advance and it helps in all three test years, but it was not part of the model selection.
+
+**Evaluation**
+- **Few test years.** One main test year and two backtest years, each with its own weather and data issues. The bootstrap intervals describe the variation between the weeks of 2025, not between years, and treat weeks as exchangeable.
+- **Fixed duck windows.** Trough (10:00–16:59) and ramp (peak 17:00–22:59) use fixed windows. On cloudy days without a real dip, the trough lies at the edge of the window (41 of 183 days at 10:00), and the metrics describe these days less well.
+- **Hourly resolution.** Ramps within the hour, relevant for balancing, are not covered.
+
+*Source for the weather-error reference:* Lorenz, E., Remund, J., Müller, S. C., et al. (2009). [Benchmarking of different approaches to forecast solar irradiance](https://iea-stshc.org/Data/Sites/1/publications/24th_EU_PVSEC_5BV%202%2050_lorenz_final.pdf). 24th European Photovoltaic Solar Energy Conference.
 
 ---
 

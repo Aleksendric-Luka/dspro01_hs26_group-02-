@@ -85,6 +85,7 @@ MODEL_LABELS = {
     "A_sites": "A2 · weather + proxy, 7 sites",
     "B_no_proxy": "B0 · weather + calendar, no proxy",
     "B": "B1 · weather + calendar + proxy",
+    "B_recal": "B1+R · B1 + recalibration on recent errors",
 }
 SPLIT_LABELS = {
     "chronological": "Chronological hold-out (train 2021–2024, test 2025)",
@@ -105,6 +106,7 @@ COLORS = {
     "baseline": "#9A9A9A",   # previous-week baseline (drawn dashed)
     "no_proxy": "#D9822B",   # model without capacity proxy
     "solar": "#D4A106",      # solar generation / radiation (own panels only)
+    "recalibrated": "#0E8A6B",  # B1 + recalibration (evaluation); validated against forecast and no_proxy
     "grid": "#E6E6E6",
 }
 
@@ -117,4 +119,5 @@ SERIES_STYLE = {
     "A_sites": {"color": COLORS["weather"], "dash": "dashdot", "width": 1.6},
     "B_no_proxy": {"color": COLORS["no_proxy"], "dash": "solid", "width": 1.8},
     "B": {"color": COLORS["forecast"], "dash": "solid", "width": 2.4},
+    "B_recal": {"color": COLORS["recalibrated"], "dash": "solid", "width": 2.0},
 }
