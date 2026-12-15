@@ -410,6 +410,12 @@ storage, flexible generation and imports a day ahead. Our regression model B1 co
 on the unseen year 2025, its mean absolute error was 29 % lower than that of a previous-week baseline
 (trough error −40 %, ramp error −53 %), and the safety margin for forecast errors would shrink by
 about a third.
+
+**SDG 9 – Industry, Innovation and Infrastructure (indirect).** With B1, a safety margin of 1,080 MW
+would cover the forecast error in 90 % of hours (baseline: 1,616 MW), so existing infrastructure such as
+storage, power plants and cross-border lines could be used more efficiently
+([target 9.4](https://sdgs.un.org/goals/goal9)), but our national model cannot show where the grid itself
+is overloaded.
  
 **SDG 11 – Sustainable Cities and Communities (indirect).** With
 [98 % of Swiss solar systems on rooftops](https://www.swissolar.ch/02_markt-politik/solarmonitor-schweiz/2025/ssr-solarmonitor-2025-final.pdf),
