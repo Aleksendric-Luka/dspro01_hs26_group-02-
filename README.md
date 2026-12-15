@@ -402,3 +402,21 @@ nMAE = MAE in % of the mean residual load of 2025 (6,803 MW). Skill = 1 − MAE(
 > ⚠️ **Deliverable - 17.12.2026:** Describe your results in the light of sustainability.
 
 *The United Nations distinguishes 17 Sustainable Development Goals ([link](https://sdgs.un.org/goals)). Put the results of your project in relation to at least one of these goals. A four-sentence description is sufficient.*
+
+**SDG 7 – Affordable and Clean Energy (direct).** From 2021 to 2025, the growth of Swiss solar power
+roughly tripled the evening ramp that other power sources must cover on an average summer day, so a
+higher share of renewable energy ([target 7.2](https://sdgs.un.org/goals/goal7)) requires scheduling
+storage, flexible generation and imports a day ahead. Our regression model B1 could help with this:
+on the unseen year 2025, its mean absolute error was 29 % lower than that of a previous-week baseline
+(trough error −40 %, ramp error −53 %), and the safety margin for forecast errors would shrink by
+about a third.
+ 
+**SDG 11 – Sustainable Cities and Communities (indirect).** With
+[98 % of Swiss solar systems on rooftops](https://www.swissolar.ch/02_markt-politik/solarmonitor-schweiz/2025/ssr-solarmonitor-2025-final.pdf),
+a local version of our forecast could help cities and communities shift flexible demand, such as
+electric-car charging, to sunny hours and lower their environmental impact
+([target 11.6](https://sdgs.un.org/goals/goal11)), but so far our model only covers Switzerland as a whole.
+ 
+**Limits.** These benefits are potential, not proven: we did not calculate emission savings, we tested
+with observed instead of forecast weather, B1 forecasts summer middays about 700 MW too low, and a
+forecast alone does not decide whether hydropower, batteries or fossil imports cover the evening ramp.
